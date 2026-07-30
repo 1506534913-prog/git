@@ -1,0 +1,49 @@
+/**
+ * @file    main.h
+ * @brief   SC09 温控器主程序头文件
+ * @note    基于华大半导体 CIU32F003 (Cortex-M0+, 48MHz)
+ *          功能：NTC 温控、加热垫慢 PWM、超长波 7.83/12Hz、光子、按键、数码管显示
+ */
+
+#ifndef MAIN_H
+#define MAIN_H
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#include "ciu32f003_std.h"
+#include "key.h"
+#include "smg.h"
+#include "beep.h"
+#include "heat.h"
+#include "ccb.h"
+#include "gz.h"
+#include "ntc.h"
+#include "app.h"
+#include "flash.h"
+
+/* ========== 系统时基参数 ========== */
+/* TIM1 时钟 48MHz，PSC=47，ARR=249 -> 4kHz 计数频率，UIE 每 0.25ms 一次 */
+/* 在 ISR 中 4 分频得到 1ms 系统时基 */
+#define TIM1_PSC_VALUE          (47U)
+#define TIM1_ARR_VALUE          (249U)
+#define TIM1_MS_DIV             (4U)    /* 4 个 UIE 周期 = 1ms */
+
+/* ========== 全局标志 ========== */
+extern volatile uint8_t g_tick_1ms_flag;
+extern volatile uint8_t g_tick_10ms_flag;
+extern volatile uint8_t g_tick_100ms_flag;
+extern volatile uint32_t g_sys_tick_ms;
+
+/* ========== 函数声明 ========== */
+void system_clock_config(void);
+void gpio_init(void);
+void tim1_init(void);
+void nvic_init(void);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* MAIN_H */

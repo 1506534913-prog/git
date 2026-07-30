@@ -1,0 +1,27 @@
+# Keil MDK build artifacts
+MDK/Objects/
+MDK/Listings/
+MDK/*.dep
+MDK/*.uvguix.*
+*.axf
+*.hex
+*.bin
+*.d
+*.o
+*.crf
+*.lnp
+*.htm
+*.lst
+*.map
+*.iex
+*.i
+*.__i
+*._ia
+*.sct
+*.scvd
+
+# Editor / IDE
+*.uvoptx
+*.bak
+.vs/
+.vscode/

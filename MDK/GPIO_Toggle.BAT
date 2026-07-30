@@ -1,0 +1,33 @@
+SET PATH=D:\Keil_5\ARM\ARMCC\Bin;D:\Program Files (x86)\VMware\VMware Workstation\bin\;C:\Program Files\Common Files\Oracle\Java\javapath;C:\WINDOWS\system32;C:\WINDOWS;C:\WINDOWS\System32\Wbem;C:\WINDOWS\System32\WindowsPowerShell\v1.0\;C:\WINDOWS\System32\OpenSSH\;C:\Program Files\dotnet\;C:\Program Files (x86)\STMicroelectronics\STM32 ST-LINK Utility\ST-LINK Utility;D:\Python;D:\Program Files\Git\cmd;D:\Python\Scripts\;D:\Python\;C:\Users\DELL\AppData\Local\Programs\Python\Launcher\;C:\Users\DELL\AppData\Local\Microsoft\WindowsApps;C:\Users\DELL\AppData\Local\JetBrains\Toolbox\scripts;D:\vscode\Microsoft VS Code\bin;D:\ysq\MinGW\mingw64\bin;C:\Users\DELL\AppData\Local\Microsoft\WindowsApps;C:\Java\jdk-17\bin;E:\Android\Skd\tools;E:\Android\Skd\platform-tools;D:\Programs\CodeBuddy CN\bin
+SET CPU_TYPE=CIU32F003F5Px
+SET CPU_VENDOR=HED
+SET UV2_TARGET=GPIO_Toggle
+SET CPU_CLOCK=0x00B71B00
+"D:\Keil_5\ARM\ARMCC\Bin\ArmCC" --Via ".\objects\main.__i"
+"D:\Keil_5\ARM\ARMCC\Bin\ArmCC" --Via ".\objects\app.__i"
+"D:\Keil_5\ARM\ARMCC\Bin\ArmCC" --Via ".\objects\smg.__i"
+"D:\Keil_5\ARM\ARMCC\Bin\ArmCC" --Via ".\objects\key.__i"
+"D:\Keil_5\ARM\ARMCC\Bin\ArmCC" --Via ".\objects\flash.__i"
+"D:\Keil_5\ARM\ARMCC\Bin\ArmCC" --Via ".\objects\beep.__i"
+"D:\Keil_5\ARM\ARMCC\Bin\ArmCC" --Via ".\objects\heat.__i"
+"D:\Keil_5\ARM\ARMCC\Bin\ArmCC" --Via ".\objects\ccb.__i"
+"D:\Keil_5\ARM\ARMCC\Bin\ArmCC" --Via ".\objects\gz.__i"
+"D:\Keil_5\ARM\ARMCC\Bin\ArmCC" --Via ".\objects\ntc.__i"
+"D:\Keil_5\ARM\ARMCC\Bin\ArmCC" --Via ".\objects\system_ciu32f003.__i"
+"D:\Keil_5\ARM\ARMCC\Bin\ArmAsm" --Via ".\objects\startup_ciu32f003._ia"
+"D:\Keil_5\ARM\ARMCC\Bin\ArmCC" --Via ".\objects\ciu32f003_std.__i"
+"D:\Keil_5\ARM\ARMCC\Bin\ArmCC" --Via ".\objects\ciu32f003_std_adc.__i"
+"D:\Keil_5\ARM\ARMCC\Bin\ArmCC" --Via ".\objects\ciu32f003_std_comp.__i"
+"D:\Keil_5\ARM\ARMCC\Bin\ArmCC" --Via ".\objects\ciu32f003_std_crc.__i"
+"D:\Keil_5\ARM\ARMCC\Bin\ArmCC" --Via ".\objects\ciu32f003_std_exti.__i"
+"D:\Keil_5\ARM\ARMCC\Bin\ArmCC" --Via ".\objects\ciu32f003_std_flash.__i"
+"D:\Keil_5\ARM\ARMCC\Bin\ArmCC" --Via ".\objects\ciu32f003_std_gpio.__i"
+"D:\Keil_5\ARM\ARMCC\Bin\ArmCC" --Via ".\objects\ciu32f003_std_i2c.__i"
+"D:\Keil_5\ARM\ARMCC\Bin\ArmCC" --Via ".\objects\ciu32f003_std_lptim.__i"
+"D:\Keil_5\ARM\ARMCC\Bin\ArmCC" --Via ".\objects\ciu32f003_std_pmu.__i"
+"D:\Keil_5\ARM\ARMCC\Bin\ArmCC" --Via ".\objects\ciu32f003_std_rcc.__i"
+"D:\Keil_5\ARM\ARMCC\Bin\ArmCC" --Via ".\objects\ciu32f003_std_spi.__i"
+"D:\Keil_5\ARM\ARMCC\Bin\ArmCC" --Via ".\objects\ciu32f003_std_tim.__i"
+"D:\Keil_5\ARM\ARMCC\Bin\ArmCC" --Via ".\objects\ciu32f003_std_uart.__i"
+"D:\Keil_5\ARM\ARMCC\Bin\ArmLink" --Via ".\Objects\SC02110.lnp"
+"D:\Keil_5\ARM\ARMCC\Bin\fromelf.exe" ".\Objects\SC02110.axf" --i32combined --output ".\Objects\SC02110.hex"

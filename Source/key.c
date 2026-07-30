@@ -1,0 +1,254 @@
+/**
+ * @file    key.c
+ * @brief   SC09 按键扫描实现（两阶段扫描版）
+ * @note    4 个 IO 实现 7 个功能键：独立键 + 组合键
+ *          阶段1: 全输入+上拉 → 检测独立按键（KEY → GND）
+ *          阶段2: 轮流输出低电平 → 检测组合按键（KEY_A 短接 KEY_B）
+ *          防误判: 仅在阶段1为高、阶段2变低的引脚才算组合键
+ *          低电平有效，开关机（PA3+PA0）长按 2s 触发
+ */
+
+#include "key.h"
+
+/* ---------- GPIO 动态模式切换辅助（单引脚操作） ---------- */
+
+static void key_pin_input_pu(GPIO_t *port, uint32_t pin)
+{
+    std_gpio_set_pin_mode(port, pin, GPIO_MODE_INPUT);
+    std_gpio_set_pin_pull(port, pin, GPIO_PULLUP);
+}
+
+static void key_pin_output_low(GPIO_t *port, uint32_t pin)
+{
+    std_gpio_set_pin_mode(port, pin, GPIO_MODE_OUTPUT);
+    std_gpio_set_pin_output_type(port, pin, GPIO_OUTPUT_PUSHPULL);
+    std_gpio_reset_pin(port, pin);
+}
+
+static void key_all_input(void)
+{
+    key_pin_input_pu(KEY_TEMP_PLUS_PORT, KEY_TEMP_PLUS_PIN);  /* PA1 */
+    key_pin_input_pu(KEY_TIME_PLUS_PORT, KEY_TIME_PLUS_PIN);  /* PA0 */
+    key_pin_input_pu(KEY_COMBO_PORT,    KEY_COMBO_PIN);       /* PA3 */
+    key_pin_input_pu(KEY_GZ_PORT,       KEY_GZ_PIN);          /* PB0 */
+}
+
+/* ---------- 两阶段扫描：一次调用完成全部检测 ---------- */
+
+/**
+ * @brief  两阶段按键扫描，直接返回按键 ID
+ * @note   阶段1: 全输入上拉，读独立按键
+ *         阶段2: 轮流输出 LOW 扫描组合按键
+ *         组合键优先于独立键
+ */
+static KeyID_t key_scan_raw(void)
+{
+    uint8_t p1;           /* 阶段1 位图: bit0=PA1, bit1=PA0, bit2=PB0, bit3=PA3 */
+    KeyID_t result = KEY_NONE;
+
+    /* ===== 阶段1: 全输入 + 上拉，检测独立按键 ===== */
+    key_all_input();
+    std_delayus(5);       /* 等待 GPIO 电平稳定 */
+
+    p1 = 0;
+    if (!std_gpio_get_input_pin(KEY_TEMP_PLUS_PORT, KEY_TEMP_PLUS_PIN))  p1 |= 0x01; /* PA1 */
+    if (!std_gpio_get_input_pin(KEY_TIME_PLUS_PORT, KEY_TIME_PLUS_PIN))  p1 |= 0x02; /* PA0 */
+    if (!std_gpio_get_input_pin(KEY_GZ_PORT,       KEY_GZ_PIN))          p1 |= 0x04; /* PB0 */
+    if (!std_gpio_get_input_pin(KEY_COMBO_PORT,    KEY_COMBO_PIN))       p1 |= 0x08; /* PA3 */
+
+    /* ===== 阶段2-轮1: PA3(COMBO) 输出 LOW，扫 PA0/PA1/PB0 ===== */
+    key_pin_output_low(KEY_COMBO_PORT, KEY_COMBO_PIN);
+    key_pin_input_pu(KEY_TIME_PLUS_PORT, KEY_TIME_PLUS_PIN);
+    key_pin_input_pu(KEY_TEMP_PLUS_PORT, KEY_TEMP_PLUS_PIN);
+    key_pin_input_pu(KEY_GZ_PORT, KEY_GZ_PIN);
+    std_delayus(5);
+
+    /* 仅当阶段1为高、阶段2变低，才判定为组合键 */
+    if (!(p1 & 0x02) && !std_gpio_get_input_pin(KEY_TIME_PLUS_PORT, KEY_TIME_PLUS_PIN))
+        result = KEY_POWER;                                    /* PA3+PA0 → 开关 */
+    else if (!(p1 & 0x01) && !std_gpio_get_input_pin(KEY_TEMP_PLUS_PORT, KEY_TEMP_PLUS_PIN))
+        result = KEY_TEMP_MINUS;                               /* PA1+PA3 → 温度- */
+    else if (!(p1 & 0x04) && !std_gpio_get_input_pin(KEY_GZ_PORT, KEY_GZ_PIN))
+        result = KEY_CCB;                                      /* PA3+PB0 → 超长波 */
+
+    /* ===== 阶段2-轮2: PA0(TIME_PLUS) 输出 LOW，扫 PB0 ===== */
+    if (result == KEY_NONE)
+    {
+        key_pin_output_low(KEY_TIME_PLUS_PORT, KEY_TIME_PLUS_PIN);
+        key_pin_input_pu(KEY_TEMP_PLUS_PORT, KEY_TEMP_PLUS_PIN);
+        key_pin_input_pu(KEY_COMBO_PORT,    KEY_COMBO_PIN);
+        key_pin_input_pu(KEY_GZ_PORT,       KEY_GZ_PIN);
+        std_delayus(5);
+
+        if (!(p1 & 0x04) && !std_gpio_get_input_pin(KEY_GZ_PORT, KEY_GZ_PIN))
+            result = KEY_TIME_MINUS;                           /* PA0+PB0 → 时间- */
+    }
+
+    /* ===== 恢复全输入 + 上拉 ===== */
+    key_all_input();
+
+    /* ===== 无组合键则返回独立按键 ===== */
+    if (result == KEY_NONE)
+    {
+        if (p1 & 0x01)      result = KEY_TEMP_PLUS;            /* PA1 独立 → 温度+ */
+        else if (p1 & 0x02) result = KEY_TIME_PLUS;            /* PA0 独立 → 时间+ */
+        else if (p1 & 0x04) result = KEY_GZ;                   /* PB0 独立 → 光子 */
+    }
+
+    return result;
+}
+
+/* ---------- 消抖状态机 ---------- */
+
+static KeyState_t s_key_state      = KEY_STATE_IDLE;
+static KeyID_t    s_current_key    = KEY_NONE;
+static uint8_t    s_debounce_cnt   = 0;
+static uint16_t   s_press_duration = 0;
+
+/* 调试变量：Watch 窗口可观察当前检出的原始按键 ID */
+volatile uint8_t g_key_raw_bitmap = 0;
+
+void key_init(void)
+{
+    /* 引脚已在 gpio_init() 中统一初始化为输入+上拉，
+       两阶段扫描时动态切换模式，不需额外初始化 */
+    (void)0;
+}
+
+KeyID_t key_scan(void)
+{
+    KeyID_t raw = key_scan_raw();
+    KeyID_t trig_key = KEY_NONE;
+
+    g_key_raw_bitmap = (uint8_t)raw;  /* 调试用 */
+
+    switch (s_key_state)
+    {
+		case KEY_STATE_IDLE:
+			if (raw != KEY_NONE)
+			{
+				s_current_key    = raw;
+				s_debounce_cnt   = 1;     /* 第1次命中 */
+				s_press_duration = 0;
+				s_key_state      = KEY_STATE_PRESS_DEBOUNCE;
+			}
+			break;
+
+		case KEY_STATE_PRESS_DEBOUNCE:
+			if (raw != KEY_NONE)
+			{
+				/* 消抖期间允许按键变化（如独立键→组合键的过渡过程） */
+				if (raw != s_current_key)
+				{
+					s_current_key  = raw;
+					s_debounce_cnt = 1;   /* 按键变了，重新计数 */
+				}
+				else if (++s_debounce_cnt >= DEBOUNCE_TIME)
+				{
+					/* 消抖完成，进入稳定按下 */
+					s_key_state      = KEY_STATE_PRESSED;
+					s_press_duration = 0;
+
+					/* 非电源键消抖完成后立即触发，电源键等长按 */
+					if (s_current_key != KEY_POWER)
+						trig_key = s_current_key;
+				}
+			}
+			else
+			{
+				/* 消抖期间全部释放 → 回到空闲 */
+				s_key_state   = KEY_STATE_IDLE;
+				s_current_key = KEY_NONE;
+			}
+			break;
+
+		case KEY_STATE_PRESSED:
+			if (raw != KEY_NONE)
+			{
+				if (raw != s_current_key)
+				{
+					/* 按键组合发生变化（如先按温度+再按组合键形成温度-），
+					   重新消抖解码 */
+					s_current_key    = raw;
+					s_debounce_cnt   = 1;
+					s_press_duration = 0;
+					s_key_state      = KEY_STATE_PRESS_DEBOUNCE;
+				}
+				else
+				{
+					s_press_duration++;
+
+					if (s_current_key == KEY_POWER)
+					{
+						/* 电源键长按 2s 触发 */
+						if (s_press_duration >= POWER_LONG_TIME)
+						{
+							trig_key    = KEY_POWER;
+							s_key_state = KEY_STATE_LONG_PRESS_TRIG;
+						}
+					}
+					else if (s_press_duration >= LONG_PRESS_TIME)
+					{
+						/* 加减键长按连发：1s 后每 200ms 触发一次 */
+						if (s_current_key == KEY_TEMP_PLUS  ||
+							s_current_key == KEY_TIME_PLUS  ||
+							s_current_key == KEY_TEMP_MINUS ||
+							s_current_key == KEY_TIME_MINUS)
+						{
+							trig_key         = s_current_key;
+							s_press_duration = LONG_PRESS_TIME - 20; /* 200ms 后再次触发 */
+						}
+					}
+				}
+			}
+			else
+			{
+				/* 全部释放，进入释放消抖 */
+				s_debounce_cnt = 0;
+				s_key_state    = KEY_STATE_RELEASE_DEBOUNCE;
+			}
+			break;
+
+		case KEY_STATE_LONG_PRESS_TRIG:
+			/* 电源长按已触发，等释放 */
+			if (raw == KEY_NONE)
+			{
+				s_debounce_cnt = 0;
+				s_key_state    = KEY_STATE_RELEASE_DEBOUNCE;
+			}
+			break;
+
+		case KEY_STATE_RELEASE_DEBOUNCE:
+			if (raw == KEY_NONE)
+			{
+				if (++s_debounce_cnt >= DEBOUNCE_TIME)
+				{
+					s_key_state      = KEY_STATE_IDLE;
+					s_current_key    = KEY_NONE;
+					s_press_duration = 0;
+				}
+			}
+			else
+			{
+				/* 释放过程中又有按键，重新消抖 */
+				s_current_key    = raw;
+				s_debounce_cnt   = 1;
+				s_press_duration = 0;
+				s_key_state      = KEY_STATE_PRESS_DEBOUNCE;
+			}
+			break;
+
+		default:
+			s_key_state = KEY_STATE_IDLE;
+			break;
+    }
+
+    return trig_key;
+}
+
+/* 按键是否处于稳定按下状态（用于即时点亮指示灯） */
+uint8_t key_is_pressed(void)
+{
+    return (s_key_state == KEY_STATE_PRESSED ||
+            s_key_state == KEY_STATE_LONG_PRESS_TRIG);
+}
