@@ -35,7 +35,8 @@ static uint16_t s_time_off_sec = 0;
 static uint8_t s_save_delay = 0;
 static uint8_t s_disp_temp_set = 0;     /* 1: 显示设定温度，0: 显示实时温度 */
 static uint8_t s_disp_time_set = 0;     /* 1: 显示设定时间，0: 显示剩余时间 */
-static uint8_t s_disp_set_cnt = 0;
+static uint8_t s_disp_temp_cnt = 0;     /* 温度显示独立计时 */
+static uint8_t s_disp_time_cnt = 0;     /* 时间显示独立计时 */
 static uint8_t s_4hour_cnt = 0;
 static uint16_t s_4hour_sec = 0;
 static uint8_t s_temp_39_flag = 0;
@@ -68,7 +69,9 @@ void app_init(void)
     s_time_off_sec = 0;
     s_save_delay = 0;
     s_disp_temp_set = 0;
-    s_disp_set_cnt = 0;
+    s_disp_time_set = 0;
+    s_disp_temp_cnt = 0;
+    s_disp_time_cnt = 0;
     s_4hour_cnt = 0;
     s_4hour_sec = 0;
     s_temp_39_flag = 0;
@@ -152,7 +155,10 @@ void app_power_on(void)
     s_4hour_cnt = 0;
     s_4hour_sec = 0;
     s_temp_39_flag = 0;
-    s_disp_temp_set = 0;
+    s_disp_temp_set = 1;
+    s_disp_time_set = 1;
+    s_disp_temp_cnt = 0;
+    s_disp_time_cnt = 0;
     s_beep_err_tick = 0;
     s_beep_err_phase = 0;
     s_led_key_timer = LED_KEY_TIMEOUT;   /* 开机按键灯亮 5s */
@@ -206,9 +212,8 @@ void app_key_action(KeyID_t key)
             {
                 if (s_led_key_timer == 0)
                 {
-                    /* 灯灭时仅亮灯并显示设定温度，不改变值 */
                     s_disp_temp_set = 1;
-                    s_disp_set_cnt = 0;
+                    s_disp_temp_cnt = 0;
                     break;
                 }
                 if (g_temp_set < TEMP_GEAR_MAX)
@@ -216,7 +221,7 @@ void app_key_action(KeyID_t key)
                 s_temp_39_flag = 0;
                 s_4hour_sec = 0;
                 s_disp_temp_set = 1;
-                s_disp_set_cnt = 0;
+                s_disp_temp_cnt = 0;
                 app_param_save();
             }
             break;
@@ -226,9 +231,8 @@ void app_key_action(KeyID_t key)
             {
                 if (s_led_key_timer == 0)
                 {
-                    /* 灯灭时仅亮灯并显示设定温度，不改变值 */
                     s_disp_temp_set = 1;
-                    s_disp_set_cnt = 0;
+                    s_disp_temp_cnt = 0;
                     break;
                 }
                 if (g_temp_set > TEMP_GEAR_MIN)
@@ -236,7 +240,7 @@ void app_key_action(KeyID_t key)
                 s_temp_39_flag = 0;
                 s_4hour_sec = 0;
                 s_disp_temp_set = 1;
-                s_disp_set_cnt = 0;
+                s_disp_temp_cnt = 0;
                 app_param_save();
             }
             break;
@@ -246,17 +250,16 @@ void app_key_action(KeyID_t key)
             {
                 if (s_led_key_timer == 0)
                 {
-                    /* 灯灭时仅亮灯并显示设定时间，不改变值 */
-                    s_disp_temp_set = 0;
                     s_disp_time_set = 1;
-                    s_disp_set_cnt = 0;
+                    s_disp_time_cnt = 0;
                     break;
                 }
                 if (g_time_set < TIME_GEAR_MAX)
                     g_time_set++;
                 g_time_remain = g_time_set;
                 s_time_off_sec = 0;
-                s_disp_temp_set = 0;
+                s_disp_time_set = 1;
+                s_disp_time_cnt = 0;
                 app_param_save();
             }
             break;
@@ -266,17 +269,16 @@ void app_key_action(KeyID_t key)
             {
                 if (s_led_key_timer == 0)
                 {
-                    /* 灯灭时仅亮灯并显示设定时间，不改变值 */
-                    s_disp_temp_set = 0;
                     s_disp_time_set = 1;
-                    s_disp_set_cnt = 0;
+                    s_disp_time_cnt = 0;
                     break;
                 }
                 if (g_time_set > TIME_GEAR_MIN)
                     g_time_set--;
                 g_time_remain = g_time_set;
                 s_time_off_sec = 0;
-                s_disp_temp_set = 0;
+                s_disp_time_set = 1;
+                s_disp_time_cnt = 0;
                 app_param_save();
             }
             break;
@@ -476,13 +478,22 @@ void app_task_100ms(void)
         }
     }
 
-    /* 设定温度/时间显示延时 */
-    if (s_disp_temp_set || s_disp_time_set)
+    /* 设定温度显示延时（独立） */
+    if (s_disp_temp_set)
     {
-        if (++s_disp_set_cnt >= 50) /* 5s */
+        if (++s_disp_temp_cnt >= 50) /* 5s */
         {
-            s_disp_set_cnt = 0;
+            s_disp_temp_cnt = 0;
             s_disp_temp_set = 0;
+        }
+    }
+
+    /* 设定时间显示延时（独立） */
+    if (s_disp_time_set)
+    {
+        if (++s_disp_time_cnt >= 50) /* 5s */
+        {
+            s_disp_time_cnt = 0;
             s_disp_time_set = 0;
         }
     }
@@ -534,7 +545,7 @@ static void app_show_off(void)
 
     /* 关机状态：按键灯灭，电源灯红，光子2灭 */
     std_gpio_set_pin(GPIOB, GPIO_PIN_4);     /* PB4 按键灯灭 */
-    std_gpio_reset_pin(GPIOB, GPIO_PIN_6);   /* PB6 电源灯红 */
+    //std_gpio_reset_pin(GPIOB, GPIO_PIN_6);   /* PB6 电源灯红 */
     std_gpio_reset_pin(GZ_AM2_PORT, GZ_AM2_PIN);  /* 光子2灭 */
 }
 

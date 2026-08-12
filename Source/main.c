@@ -79,9 +79,9 @@ void gpio_init(void)
     std_gpio_set_pin(GPIOB, GPIO_PIN_4);
 
     /* 电源指示灯 PB6：推挽输出，初始低电平（红灯） */
-//    gpio_config.pin = GPIO_PIN_6;
-//    std_gpio_init(GPIOB, &gpio_config);
-//    std_gpio_reset_pin(GPIOB, GPIO_PIN_6);
+    gpio_config.pin = GPIO_PIN_6;
+    std_gpio_init(GPIOB, &gpio_config);
+    std_gpio_set_pin(GPIOB, GPIO_PIN_6);
 }
 
 /* ========== TIM1 初始化：系统时基 + 蜂鸣器 PWM ========== */
