@@ -24,11 +24,11 @@ extern "C" {
 #include "flash.h"
 
 /* ========== 系统时基参数 ========== */
-/* TIM1 时钟 48MHz，PSC=47，ARR=249 -> 4kHz 计数频率，UIE 每 0.25ms 一次 */
-/* 在 ISR 中 4 分频得到 1ms 系统时基 */
+/* TIM1 时钟 48MHz，PSC=47，ARR=332 -> 3003Hz 蜂鸣器 ≈2.9kHz */
+/* MS_DIV=3 -> 3 分频 = 1.001ms 系统时基（误差 0.1%） */
 #define TIM1_PSC_VALUE          (47U)
-#define TIM1_ARR_VALUE          (249U)
-#define TIM1_MS_DIV             (4U)    /* 4 个 UIE 周期 = 1ms */
+#define TIM1_ARR_VALUE          (332U)
+#define TIM1_MS_DIV             (3U)    /* 3 个 UIE 周期 = 1ms */
 
 /* ========== 全局标志 ========== */
 extern volatile uint8_t g_tick_1ms_flag;

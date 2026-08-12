@@ -102,7 +102,7 @@ void tim1_init(void)
     gpio_config.alternate = BEEP_TIM_AF;
     std_gpio_init(BEEP_PORT, &gpio_config);
 
-    /* TIM1 基本配置：48MHz / 48 / 250 = 4kHz */
+    /* TIM1 基本配置：48MHz / 48 / 333 ≈ 3003Hz（蜂鸣器 ≈2.9kHz） */
     basic_init.prescaler = BEEP_TIM_PSC;
     basic_init.period = BEEP_TIM_ARR;
     basic_init.counter_mode = TIM_COUNTER_MODE_UP;
@@ -141,7 +141,7 @@ void TIM1_BRK_UP_TRG_COM_IRQHandler(void)
     {
         std_tim_clear_flag(TIM1, TIM_FLAG_UPDATE);
 
-        /* 0.25ms 一次进入，4 分频得到 1ms */
+        /* 0.333ms 一次进入（3003Hz），3 分频 = 1.001ms */
         if (++s_ms_div >= TIM1_MS_DIV)
         {
             s_ms_div = 0;

@@ -1,7 +1,7 @@
 /**
  * @file    beep.h
- * @brief   èœ‚é¸£å™¨é©±åŠ¨å¤´æ–‡ä»¶
- * @note    PB7(TIM1_CH4) è¾“å‡º 4kHz PWMï¼Œé«˜ç”µå¹³æœ‰æ•ˆï¼Œä¸å“æ—¶æ‹‰ä½
+ * @brief   ·äÃùÆ÷Çı¶¯Í·ÎÄ¼ş
+ * @note    PB7(TIM1_CH4) Êä³ö 4kHz PWM£¬¸ßµçÆ½ÓĞĞ§£¬²»ÏìÊ±À­µÍ
  */
 
 #ifndef BEEP_H
@@ -13,22 +13,22 @@ extern "C" {
 
 #include "ciu32f003_std.h"
 
-/* ========== èœ‚é¸£å™¨å¼•è„š ========== */
+/* ========== ·äÃùÆ÷Òı½Å ========== */
 #define BEEP_PIN                GPIO_PIN_7
 #define BEEP_PORT               GPIOB
 #define BEEP_RCC                RCC_PERIPH_CLK_GPIOB
 #define BEEP_TIM_AF             GPIO_AF4_TIM1   /* PB7 -> TIM1_CH4 */
 
-/* ========== èœ‚é¸£å™¨å‚æ•° ========== */
-#define BEEP_FREQ_HZ            3900
+/* ========== ·äÃùÆ÷²ÎÊı ========== */
+#define BEEP_FREQ_HZ            2900
 #define BEEP_TIM_PSC            47
-#define BEEP_TIM_ARR            249     /* 48MHz / 48 / 250 = 4kHz */
-#define BEEP_DUTY               125     /* 50% å ç©ºæ¯” */
+#define BEEP_TIM_ARR            332     /* 48MHz / 48 / 333 ¡Ö 3003Hz£¨¡Ö2.9kHz£© */
+#define BEEP_DUTY               166     /* 50% Õ¼¿Õ±È */
 
-/* å¼€æœºé¸£å«æ—¶é•¿ 100msï¼Œç”± app å±‚è°ƒç”¨ */
+/* ¿ª»úÃù½ĞÊ±³¤ 100ms£¬ÓÉ app ²ãµ÷ÓÃ */
 #define BEEP_STARTUP_MS         100
 
-/* ========== å‡½æ•°å£°æ˜ ========== */
+/* ========== º¯ÊıÉùÃ÷ ========== */
 void beep_init(void);
 void beep_on(void);
 void beep_off(void);

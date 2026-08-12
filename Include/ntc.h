@@ -24,15 +24,13 @@ extern "C" {
 #define OC_ADC_RCC              RCC_PERIPH_CLK_GPIOB
 #define OC_ADC_CHANNEL          ADC_CHANNEL_5
 
-#define VREF_ADC_CHANNEL        ADC_CHANNEL_VBGR
-
 /* ========== 保护阈值 ========== */
 #define TEMP_ALARM              75      /* 高温报警 */
 #define TEMP_GEAR_MAX           60
 #define TEMP_GEAR_MIN           20
 #define TEMP_GEAR_DEFAULT       30
 
-#define OC_ADC_THRESHOLD        95      /* 沿用源工程过流阈值 */
+#define OC_ADC_THRESHOLD        58     /* 过流阈值（原始 ADC 比例式） */
 
 /* NTC 断开/短路检测阈值（中值滤波后的原始 ADC，快速判断，不等 EMA 收敛） */
 #define NTC_DISCONNECT_ADC_HIGH 3800    /* 断路：ADC 接近满量程（VDDA 上拉） */

@@ -47,7 +47,7 @@ static uint8_t s_led_key_timer = 0;     /* 按键灯 5s 计时（100ms 单位） */
 static uint8_t s_heat_blink_cnt = 0;    /* 加热闪烁计数器 0~9，1Hz */
 
 /* CCB 30 分钟运行限制 */
-#define CCB_RUNTIME_MAX     18010       /* 30 分钟 = 18010 × 100ms（补偿 RCH 偏快） */
+#define CCB_RUNTIME_MAX     18110       /* 30 分钟 = 18110 × 100ms（补偿 10s 偏移） */
 static uint16_t s_ccb_runtime_cnt = 0;  /* CCB 剩余运行时间（100ms 单位） */
 
 /* ========== 私有函数声明 ========== */
@@ -386,6 +386,14 @@ void app_task_100ms(void)
             g_error = ERR_HOT;
         }
 
+        /* 错误消失时清除状态并停止蜂鸣 */
+        if (g_error != ERR_NONE && g_error == prev_error &&
+            !ntc_is_overcurrent() && !ntc_is_short() && !ntc_is_overheat())
+        {
+            g_error = ERR_NONE;
+            beep_off();
+        }
+
         /* 错误刚出现时立即鸣响 */
         if (g_error != ERR_NONE && prev_error == ERR_NONE)
         {
@@ -425,7 +433,7 @@ void app_task_100ms(void)
             s_time_1s_cnt = 0;
             s_time_off_sec++;
 
-            if (s_time_off_sec >= 3602)   /* 补偿 RCH 偏快 ~2s/h */
+            if (s_time_off_sec >= 3622)   /* 补偿 ~10s/30min */
             {
                 s_time_off_sec = 0;
                 if (g_time_remain > 0)
@@ -458,7 +466,7 @@ void app_task_100ms(void)
         if (++s_4hour_cnt >= 10)
         {
             s_4hour_cnt = 0;
-            if (++s_4hour_sec >= 14408) /* 4h，补偿 RCH 偏快 ~2s/h */
+            if (++s_4hour_sec >= 14488) /* 4h，补偿 ~10s/30min */
             {
                 s_4hour_sec = 0;
                 g_temp_set = 39;
@@ -527,7 +535,7 @@ static void app_show_off(void)
     /* 关机状态：按键灯灭，电源灯红，光子2灭 */
     std_gpio_set_pin(GPIOB, GPIO_PIN_4);     /* PB4 按键灯灭 */
     std_gpio_reset_pin(GPIOB, GPIO_PIN_6);   /* PB6 电源灯红 */
-    std_gpio_reset_pin(GPIOA, GPIO_PIN_6);   /* PA6 光子2灭 */
+    std_gpio_reset_pin(GZ_AM2_PORT, GZ_AM2_PIN);  /* 光子2灭 */
 }
 
 static void app_show_on(void)
@@ -577,7 +585,7 @@ static void app_show_on(void)
     else
         std_gpio_set_pin(GPIOB, GPIO_PIN_4);     /* PB4 按键灯灭 */
     std_gpio_set_pin(GPIOB, GPIO_PIN_6);         /* PB6 电源灯绿 */
-    std_gpio_set_pin(GPIOA, GPIO_PIN_6);         /* PA6 光子2常亮 */
+    std_gpio_set_pin(GZ_AM2_PORT, GZ_AM2_PIN);    /* 光子2常亮 */
 }
 
 static void app_show_error(void)

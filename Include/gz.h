@@ -1,7 +1,7 @@
 /**
  * @file    gz.h
- * @brief   å…‰å­é©±åŠ¨å¤´æ–‡ä»¶
- * @note    PA6 å¼€æœºå¸¸äº®ï¼ŒPA5 å—å…‰å­é”®æ§åˆ¶ 7.83Hz é—ªçƒ
+ * @brief   ¹â×ÓÇı¶¯Í·ÎÄ¼ş
+ * @note    PA6 ¿ª»ú³£ÁÁ£¬PA5 ÊÜ¹â×Ó¼ü¿ØÖÆ 7.83Hz ÉÁË¸
  */
 
 #ifndef GZ_H
@@ -13,23 +13,23 @@ extern "C" {
 
 #include "ciu32f003_std.h"
 
-/* ========== å…‰å­å¼•è„š ========== */
-#define GZ_AM1_PIN              GPIO_PIN_5
+/* ========== ¹â×ÓÒı½Å ========== */
+#define GZ_AM1_PIN              GPIO_PIN_6
 #define GZ_AM1_PORT             GPIOA
 #define GZ_AM1_RCC              RCC_PERIPH_CLK_GPIOA
 
-#define GZ_AM2_PIN              GPIO_PIN_6
+#define GZ_AM2_PIN              GPIO_PIN_5
 #define GZ_AM2_PORT             GPIOA
 #define GZ_AM2_RCC              RCC_PERIPH_CLK_GPIOA
 
-/* ========== æ¨¡å¼ ========== */
+/* ========== Ä£Ê½ ========== */
 typedef enum {
     GZ_MODE_OFF = 0,
     GZ_MODE_7_8HZ,
     GZ_MODE_ON
 } GzMode_t;
 
-/* ========== å‡½æ•°å£°æ˜ ========== */
+/* ========== º¯ÊıÉùÃ÷ ========== */
 void gz_init(void);
 void gz_set_mode(GzMode_t mode);
 void gz_task_1ms(void);

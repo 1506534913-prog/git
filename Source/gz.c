@@ -1,7 +1,7 @@
 /**
  * @file    gz.c
  * @brief   光子驱动实现
- * @note    PA6 开机常亮，PA5 受光子键控制 7.83Hz 闪烁
+ * @note    PA5(GZ_AM2) 开机常亮，PA6(GZ_AM1) 受光子键控制 7.83Hz 闪烁
  */
 
 #include "gz.h"
@@ -38,7 +38,7 @@ void gz_set_mode(GzMode_t mode)
 
 void gz_task_1ms(void)
 {
-    /* PA6 由 app_show_on/off 统一控制，开机常亮 */
+    /* GZ_AM2(PA5) 由 app_show_on/off 控制；GZ_AM1(PA6) 由本函数控制 */
 
     if (s_gz_mode == GZ_MODE_OFF)
     {
