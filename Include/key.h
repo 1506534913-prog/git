@@ -56,7 +56,7 @@ typedef enum {
 /* ========== 按键状态机参数（10ms 扫描一次） ========== */
 #define DEBOUNCE_TIME       5   /* 50ms 消抖，给组合键形成留出时间 */
 #define LONG_PRESS_TIME     20 /* 200ms 长按 */
-#define POWER_LONG_TIME     200 /* 2s 电源长按 */
+#define POWER_LONG_TIME     100 /* 1s 电源长按 */
 
 /* ========== 函数声明 ========== */
 void key_init(void);

@@ -34,6 +34,7 @@ static uint8_t s_time_1s_cnt = 0;
 static uint16_t s_time_off_sec = 0;
 static uint8_t s_save_delay = 0;
 static uint8_t s_disp_temp_set = 0;     /* 1: 显示设定温度，0: 显示实时温度 */
+static uint8_t s_disp_time_set = 0;     /* 1: 显示设定时间，0: 显示剩余时间 */
 static uint8_t s_disp_set_cnt = 0;
 static uint8_t s_4hour_cnt = 0;
 static uint16_t s_4hour_sec = 0;
@@ -44,6 +45,10 @@ static uint8_t s_beep_err_phase = 0;    /* 0=静音, 1=鸣响 */
 static uint8_t s_led_key_timer = 0;     /* 按键灯 5s 计时（100ms 单位） */
 #define LED_KEY_TIMEOUT   50            /* 5s */
 static uint8_t s_heat_blink_cnt = 0;    /* 加热闪烁计数器 0~9，1Hz */
+
+/* CCB 30 分钟运行限制 */
+#define CCB_RUNTIME_MAX     18010       /* 30 分钟 = 18010 × 100ms（补偿 RCH 偏快） */
+static uint16_t s_ccb_runtime_cnt = 0;  /* CCB 剩余运行时间（100ms 单位） */
 
 /* ========== 私有函数声明 ========== */
 static void app_param_load(void);
@@ -151,6 +156,7 @@ void app_power_on(void)
     s_beep_err_tick = 0;
     s_beep_err_phase = 0;
     s_led_key_timer = LED_KEY_TIMEOUT;   /* 开机按键灯亮 5s */
+    s_ccb_runtime_cnt = CCB_RUNTIME_MAX; /* CCB 30 分钟计时 */
 
     /* 默认值 */
     g_ccb_mode = CCB_MODE_7_8HZ;
@@ -198,6 +204,13 @@ void app_key_action(KeyID_t key)
         case KEY_TEMP_PLUS:
             if (g_on_off)
             {
+                if (s_led_key_timer == 0)
+                {
+                    /* 灯灭时仅亮灯并显示设定温度，不改变值 */
+                    s_disp_temp_set = 1;
+                    s_disp_set_cnt = 0;
+                    break;
+                }
                 if (g_temp_set < TEMP_GEAR_MAX)
                     g_temp_set++;
                 s_temp_39_flag = 0;
@@ -211,6 +224,13 @@ void app_key_action(KeyID_t key)
         case KEY_TEMP_MINUS:
             if (g_on_off)
             {
+                if (s_led_key_timer == 0)
+                {
+                    /* 灯灭时仅亮灯并显示设定温度，不改变值 */
+                    s_disp_temp_set = 1;
+                    s_disp_set_cnt = 0;
+                    break;
+                }
                 if (g_temp_set > TEMP_GEAR_MIN)
                     g_temp_set--;
                 s_temp_39_flag = 0;
@@ -224,6 +244,14 @@ void app_key_action(KeyID_t key)
         case KEY_TIME_PLUS:
             if (g_on_off)
             {
+                if (s_led_key_timer == 0)
+                {
+                    /* 灯灭时仅亮灯并显示设定时间，不改变值 */
+                    s_disp_temp_set = 0;
+                    s_disp_time_set = 1;
+                    s_disp_set_cnt = 0;
+                    break;
+                }
                 if (g_time_set < TIME_GEAR_MAX)
                     g_time_set++;
                 g_time_remain = g_time_set;
@@ -236,6 +264,14 @@ void app_key_action(KeyID_t key)
         case KEY_TIME_MINUS:
             if (g_on_off)
             {
+                if (s_led_key_timer == 0)
+                {
+                    /* 灯灭时仅亮灯并显示设定时间，不改变值 */
+                    s_disp_temp_set = 0;
+                    s_disp_time_set = 1;
+                    s_disp_set_cnt = 0;
+                    break;
+                }
                 if (g_time_set > TIME_GEAR_MIN)
                     g_time_set--;
                 g_time_remain = g_time_set;
@@ -248,11 +284,18 @@ void app_key_action(KeyID_t key)
         case KEY_CCB:
             if (g_on_off)
             {
+                if (s_led_key_timer == 0)
+                    break;
                 if (g_ccb_mode >= CCB_MODE_12HZ)
                     g_ccb_mode = CCB_MODE_OFF;
                 else
                     g_ccb_mode++;
                 ccb_set_mode(g_ccb_mode);
+
+                /* 切换到有效模式时刷新 30 分钟计时 */
+                if (g_ccb_mode != CCB_MODE_OFF)
+                    s_ccb_runtime_cnt = CCB_RUNTIME_MAX;
+
                 app_param_save();
             }
             break;
@@ -260,6 +303,8 @@ void app_key_action(KeyID_t key)
         case KEY_GZ:
             if (g_on_off)
             {
+                if (s_led_key_timer == 0)
+                    break;
                 if (g_gz_mode >= GZ_MODE_ON)
                     g_gz_mode = GZ_MODE_OFF;
                 else
@@ -325,21 +370,21 @@ void app_task_100ms(void)
     {
         ErrorCode_t prev_error = g_error;
 
-//        if (ntc_is_overcurrent())
-//        {
-//            if (g_on_off) app_power_off();
-//            g_error = ERR_OC;
-//        }
-//        else if (ntc_is_short())
-//        {
-//            if (g_on_off) app_power_off();
-//            g_error = ERR_NTC;
-//        }
-//        else if (ntc_is_overheat())
-//        {
-//            if (g_on_off) app_power_off();
-//            g_error = ERR_HOT;
-//        }
+        if (ntc_is_overcurrent())
+        {
+            if (g_on_off) app_power_off();
+            g_error = ERR_OC;
+        }
+        else if (ntc_is_short())
+        {
+            if (g_on_off) app_power_off();
+            g_error = ERR_NTC;
+        }
+        else if (ntc_is_overheat())
+        {
+            if (g_on_off) app_power_off();
+            g_error = ERR_HOT;
+        }
 
         /* 错误刚出现时立即鸣响 */
         if (g_error != ERR_NONE && prev_error == ERR_NONE)
@@ -380,7 +425,7 @@ void app_task_100ms(void)
             s_time_1s_cnt = 0;
             s_time_off_sec++;
 
-            if (s_time_off_sec >= 3600)
+            if (s_time_off_sec >= 3602)   /* 补偿 RCH 偏快 ~2s/h */
             {
                 s_time_off_sec = 0;
                 if (g_time_remain > 0)
@@ -392,13 +437,28 @@ void app_task_100ms(void)
         }
     }
 
+    /* 超长波 30 分钟运行限制 */
+    if (g_on_off && g_ccb_mode != CCB_MODE_OFF)
+    {
+        if (s_ccb_runtime_cnt > 0)
+        {
+            s_ccb_runtime_cnt--;
+            if (s_ccb_runtime_cnt == 0)
+            {
+                g_ccb_mode = CCB_MODE_OFF;
+                ccb_set_mode(CCB_MODE_OFF);
+                app_param_save();
+            }
+        }
+    }
+
     /* 4 小时 39 度逻辑 */
     if (g_on_off && !s_temp_39_flag && g_temp_set >= 46 && g_temp_set <= 60)
     {
         if (++s_4hour_cnt >= 10)
         {
             s_4hour_cnt = 0;
-            if (++s_4hour_sec >= 14400) /* 4h */
+            if (++s_4hour_sec >= 14408) /* 4h，补偿 RCH 偏快 ~2s/h */
             {
                 s_4hour_sec = 0;
                 g_temp_set = 39;
@@ -408,13 +468,14 @@ void app_task_100ms(void)
         }
     }
 
-    /* 设定温度显示延时 */
-    if (s_disp_temp_set)
+    /* 设定温度/时间显示延时 */
+    if (s_disp_temp_set || s_disp_time_set)
     {
         if (++s_disp_set_cnt >= 50) /* 5s */
         {
             s_disp_set_cnt = 0;
             s_disp_temp_set = 0;
+            s_disp_time_set = 0;
         }
     }
 
@@ -482,7 +543,7 @@ static void app_show_on(void)
         disp_temp = g_temp_real;
 
     add_smg1_2(disp_temp);
-    add_smg3_4(g_time_remain);
+    add_smg3_4(s_disp_time_set ? g_time_set : g_time_remain);
 
     /* 加热状态指示：>=设定温度灭，<设定温度 1Hz 闪烁 */
     if (g_temp_real >= g_temp_set)

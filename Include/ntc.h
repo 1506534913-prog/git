@@ -1,7 +1,7 @@
 /**
  * @file    ntc.h
- * @brief   NTC æ¸©åº¦é‡‡æ ·ä¸Žè¿‡æµä¿æŠ¤å¤´æ–‡ä»¶
- * @note    NTC: PB1/AN0ï¼›è¿‡æµ: PB3/AN5ï¼›é€šè¿‡ VBGR è®¡ç®—å®žé™… VDDA
+ * @brief   NTC ÎÂ¶È²ÉÑùÓë¹ýÁ÷±£»¤Í·ÎÄ¼þ
+ * @note    NTC: PB1/AN0£»¹ýÁ÷: PB3/AN5£»Í¨¹ý VBGR ¼ÆËãÊµ¼Ê VDDA
  */
 
 #ifndef NTC_H
@@ -13,7 +13,7 @@ extern "C" {
 
 #include "ciu32f003_std.h"
 
-/* ========== ADC å¼•è„š/é€šé“ ========== */
+/* ========== ADC Òý½Å/Í¨µÀ ========== */
 #define NTC_ADC_PIN             GPIO_PIN_1
 #define NTC_ADC_PORT            GPIOB
 #define NTC_ADC_RCC             RCC_PERIPH_CLK_GPIOB
@@ -26,19 +26,23 @@ extern "C" {
 
 #define VREF_ADC_CHANNEL        ADC_CHANNEL_VBGR
 
-/* ========== ä¿æŠ¤é˜ˆå€¼ ========== */
-#define TEMP_ALARM              75      /* é«˜æ¸©æŠ¥è­¦ */
+/* ========== ±£»¤ãÐÖµ ========== */
+#define TEMP_ALARM              75      /* ¸ßÎÂ±¨¾¯ */
 #define TEMP_GEAR_MAX           60
 #define TEMP_GEAR_MIN           20
 #define TEMP_GEAR_DEFAULT       30
 
-#define OC_ADC_THRESHOLD        95      /* æ²¿ç”¨æºå·¥ç¨‹è¿‡æµé˜ˆå€¼ */
+#define OC_ADC_THRESHOLD        95      /* ÑØÓÃÔ´¹¤³Ì¹ýÁ÷ãÐÖµ */
 
-/* ========== é‡‡æ ·æ»¤æ³¢ ========== */
+/* NTC ¶Ï¿ª/¶ÌÂ·¼ì²âãÐÖµ£¨ÖÐÖµÂË²¨ºóµÄÔ­Ê¼ ADC£¬¿ìËÙÅÐ¶Ï£¬²»µÈ EMA ÊÕÁ²£© */
+#define NTC_DISCONNECT_ADC_HIGH 3800    /* ¶ÏÂ·£ºADC ½Ó½üÂúÁ¿³Ì£¨VDDA ÉÏÀ­£© */
+#define NTC_DISCONNECT_ADC_LOW  50      /* ¶ÌÂ·£ºADC ½Ó½ü 0 */
+
+/* ========== ²ÉÑùÂË²¨ ========== */
 #define NTC_SAMPLE_SIZE         10
 #define OC_SAMPLE_SIZE          10
 
-/* ========== å‡½æ•°å£°æ˜Ž ========== */
+/* ========== º¯ÊýÉùÃ÷ ========== */
 void ntc_init(void);
 void ntc_task_100ms(void);
 uint16_t ntc_get_adc_raw(void);
