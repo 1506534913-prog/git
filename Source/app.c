@@ -180,7 +180,7 @@ void app_power_off(void)
 
     s_led_key_timer = 0;   /* 关机清除按键灯计时 */
 
-    app_param_save();
+    //app_param_save();
 }
 
 /* ========== 按键动作 ========== */
@@ -455,7 +455,7 @@ void app_task_100ms(void)
             {
                 g_ccb_mode = CCB_MODE_OFF;
                 ccb_set_mode(CCB_MODE_OFF);
-                app_param_save();
+                //app_param_save();
             }
         }
     }
@@ -471,7 +471,7 @@ void app_task_100ms(void)
                 s_4hour_sec = 0;
                 g_temp_set = 39;
                 s_temp_39_flag = 1;
-                app_param_save();
+                //app_param_save();
             }
         }
     }

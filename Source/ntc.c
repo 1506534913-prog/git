@@ -149,6 +149,14 @@ void ntc_task_100ms(void)
     s_ntc_raw = ntc_median_filter(s_ntc_buf, NTC_SAMPLE_SIZE);
     s_oc_raw  = ntc_median_filter(s_oc_buf, OC_SAMPLE_SIZE);
 
+    /* NTC reconnected detection: raw value back to normal range while EMA is still high ¡ú reset EMA */
+    if (s_ema_init &&
+        s_ntc_raw < NTC_DISCONNECT_ADC_HIGH &&
+        s_ntc_ema >= NTC_DISCONNECT_ADC_HIGH)
+    {
+        s_ema_init = 0;
+    }
+
     /* EMA smoothing, alpha = 1/8 (~8s time constant) */
     if (!s_ema_init)
     {
