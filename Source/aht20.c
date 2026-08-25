@@ -215,6 +215,8 @@ uint8_t aht20_i2c_read(uint8_t *data, uint8_t length)
 void aht20_init(void)
 {
     std_gpio_init_t gpio_config = {0};
+    uint8_t status = 0;
+    uint8_t init_command[3] = {0xBE, 0x08, 0x00};
 
     std_rcc_gpio_clk_enable(AHT20_CLK_RCC | AHT20_DIN_RCC);
 
@@ -235,8 +237,16 @@ void aht20_init(void)
     AHT20_SCL_RELEASE();
     AHT20_SDA_RELEASE();
 
-    /* 手册要求传感器上电至少 5ms 后再开始通信。 */
-    std_delayms(5);
+    /* AHT20 上电后等待40ms，再检查校准使能状态 Bit3。 */
+    std_delayms(40);
+
+    if ((aht20_i2c_read(&status, 1) == 0) &&
+        ((status & 0x08) == 0))
+    {
+        /* 未校准时发送初始化命令 BE 08 00。 */
+        (void)aht20_i2c_write(init_command, 3);
+        std_delayms(10);
+    }
 }
 
 //**********************************************************//
@@ -470,9 +480,35 @@ uint16_t aht20_get_humidity_x10(void)
     return s_aht20_humidity_x10;
 }
 
+/* 最终整数温度，四舍五入，不保留小数。 */
+int16_t aht20_get_temperature(void)
+{
+    int16_t temperature;
+
+    if (s_aht20_temperature_x10 >= 0)
+        temperature = (s_aht20_temperature_x10 + 5) / 10;
+    else
+        temperature = (s_aht20_temperature_x10 - 5) / 10;
+
+    return temperature + AHT20_TEMPERATURE_OFFSET;
+}
+
+/* 最终整数湿度，四舍五入并限制在0~100%RH。 */
+uint8_t aht20_get_humidity(void)
+{
+    int16_t humidity = (int16_t)((s_aht20_humidity_x10 + 5) / 10);
+
+    humidity += AHT20_HUMIDITY_OFFSET;
+    if (humidity < 0)
+        humidity = 0;
+    if (humidity > 100)
+        humidity = 100;
+
+    return (uint8_t)humidity;
+}
+
 uint8_t aht20_filter_is_ready(void)
 {
     return s_filter_ready;
 }
-
 

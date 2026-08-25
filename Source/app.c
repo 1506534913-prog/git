@@ -23,6 +23,9 @@
 #define SAVE_ADDR               FLASH_ERASE_PROGRAM_ADDR
 #define SAVE_MAGIC              0xA5A5A5A5
 
+/* 实时温度显示来源：1=AHT20，0=NTC。以后切换只需修改这里。 */
+#define DISPLAY_TEMP_USE_AHT20  1
+
 /* ========== 全局变量 ========== */
 uint8_t g_on_off = 0;
 uint8_t g_temp_set = TEMP_GEAR_DEFAULT;
@@ -69,6 +72,7 @@ static uint16_t s_ccb_runtime_cnt = 0;  /* CCB 剩余运行时间（100ms 单位） */
 static void app_param_load(void);
 static void app_param_save_internal(void);
 static void app_update_heat(void);
+static uint8_t app_get_display_temperature(void);
 static void app_show_off(void);
 static void app_show_on(void);
 static void app_show_error(void);
@@ -403,6 +407,31 @@ static void app_update_heat(void)
     heat_set_power(pwr);
 }
 
+/*
+ * 返回数码管使用的最终整数温度。
+ * 这里只控制显示来源；加热控制和安全保护继续使用NTC的 g_temp_real。
+ */
+static uint8_t app_get_display_temperature(void)
+{
+#if DISPLAY_TEMP_USE_AHT20
+    int16_t temperature;
+
+    /* 首批AHT20滤波数据未完成前，暂用NTC，避免开机显示00。 */
+    if (!aht20_filter_is_ready())
+        return ntc_get_final_temperature();
+
+    temperature = aht20_get_temperature();
+    if (temperature < 0)
+        temperature = 0;
+    if (temperature > 99)
+        temperature = 99;
+
+    return (uint8_t)temperature;
+#else
+    return ntc_get_final_temperature();
+#endif
+}
+
 /* ========== 10ms 任务：按键扫描 ========== */
 void app_task_10ms(void)
 {
@@ -653,11 +682,11 @@ static void app_show_on(void)
     if (s_disp_temp_set || s_temp_39_flag)
         disp_temp = g_temp_set;
     else
-        disp_temp = g_temp_real;
+        disp_temp = app_get_display_temperature();
 
     if (s_disp_humidity)
     {
-        uint16_t humidity = (aht20_get_humidity_x10() + 5) / 10;
+        uint8_t humidity = aht20_get_humidity();
 
         /* 两位数码管最多显示99；100.0%RH按99%显示。 */
         if (humidity > 99)

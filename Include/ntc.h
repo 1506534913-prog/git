@@ -54,6 +54,7 @@ uint16_t ntc_get_adc_raw(void);
 uint16_t oc_get_adc_raw(void);
 #endif
 uint8_t ntc_get_temperature(void);
+uint8_t ntc_get_final_temperature(void);
 #if 0  /* 新版硬件已取消过流采样 */
 uint16_t oc_get_value(void);
 #endif

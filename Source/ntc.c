@@ -220,6 +220,12 @@ uint8_t ntc_get_temperature(void)
     return s_temp_real;
 }
 
+/* NTC经过中值滤波、EMA和平滑查表后的最终整数温度。 */
+uint8_t ntc_get_final_temperature(void)
+{
+    return s_temp_real;
+}
+
 #if 0  /* 新版硬件已取消 ADC_INA_HOT/OC_ADC */
 uint16_t oc_get_value(void)
 {

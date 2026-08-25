@@ -25,6 +25,10 @@ extern "C" {
 #define AHT20_I2C_WRITE_ADDR      0x70
 #define AHT20_I2C_READ_ADDR       0x71
 
+/* 整数结果校准量。与同位置可靠仪表对比后再修改，天气预报不能用于校准。 */
+#define AHT20_TEMPERATURE_OFFSET  0       /* 单位：℃ */
+#define AHT20_HUMIDITY_OFFSET     0       /* 单位：%RH */
+
 void aht20_init(void);
 uint8_t aht20_i2c_write(const uint8_t *data, uint8_t length);
 uint8_t aht20_i2c_read(uint8_t *data, uint8_t length);
@@ -34,6 +38,8 @@ uint8_t aht20_read_measurement(void);
 uint8_t aht20_read_procedure(void);
 int16_t aht20_get_temperature_x10(void);
 uint16_t aht20_get_humidity_x10(void);
+int16_t aht20_get_temperature(void);
+uint8_t aht20_get_humidity(void);
 uint8_t aht20_filter_is_ready(void);
 #ifdef __cplusplus
 }
