@@ -1,7 +1,7 @@
 /**
  * @file    ntc.c
- * @brief   NTC temperature sampling and overcurrent protection
- * @note    NTC: PB1/AN0; OC: PB3/AN5; proportional measurement (Vref=VDD=5V), EMA smoothing
+ * @brief   NTC temperature sampling
+ * @note    New hardware removes ADC_INA_HOT/OC_ADC overcurrent sampling
  */
 
 #include "ntc.h"
@@ -23,24 +23,34 @@ static const uint16_t Temp_List[TEMP_LIST_SIZE] = {
 };
 
 static uint16_t s_ntc_raw = 0;
+#if 0  /* 新版硬件已取消 ADC_INA_HOT/OC_ADC */
 static uint16_t s_oc_raw = 0;
+#endif
 static uint16_t s_ntc_ema = 0;
+#if 0  /* 新版硬件已取消 ADC_INA_HOT/OC_ADC */
 static uint16_t s_oc_ema = 0;
+#endif
 static uint8_t  s_ema_init = 0;
 static uint8_t  s_temp_real = 30;
+#if 0  /* 新版硬件已取消 ADC_INA_HOT/OC_ADC */
 static uint16_t s_oc_value = 0;
+#endif
 
 static uint16_t s_ntc_buf[NTC_SAMPLE_SIZE];
+#if 0  /* 新版硬件已取消 ADC_INA_HOT/OC_ADC */
 static uint16_t s_oc_buf[OC_SAMPLE_SIZE];
+#endif
 static uint8_t  s_ntc_idx = 0;
+#if 0  /* 新版硬件已取消 ADC_INA_HOT/OC_ADC */
 static uint8_t  s_oc_idx = 0;
+#endif
 
 void ntc_init(void)
 {
     std_gpio_init_t gpio_config = {0};
 
     std_rcc_apb2_clk_enable(RCC_PERIPH_CLK_ADC);
-    std_rcc_gpio_clk_enable(NTC_ADC_RCC | OC_ADC_RCC);
+    std_rcc_gpio_clk_enable(NTC_ADC_RCC);
 
     gpio_config.mode = GPIO_MODE_ANALOG;
     gpio_config.pull = GPIO_NOPULL;
@@ -49,8 +59,10 @@ void ntc_init(void)
     gpio_config.pin = NTC_ADC_PIN;
     std_gpio_init(NTC_ADC_PORT, &gpio_config);
 
+#if 0  /* 新版硬件已取消 ADC_INA_HOT/OC_ADC，PA6 不再配置为模拟输入 */
     gpio_config.pin = OC_ADC_PIN;
     std_gpio_init(OC_ADC_PORT, &gpio_config);
+#endif
 
     std_adc_clock_config(ADC_CK_DIV16);
     std_adc_conversion_mode_config(ADC_SINGLE_CONVER_MODE);
@@ -68,7 +80,9 @@ void ntc_init(void)
     std_adc_clear_flag(ADC_FLAG_EOCAL);
 
     s_ntc_idx = 0;
+#if 0  /* 新版硬件已取消 ADC_INA_HOT/OC_ADC */
     s_oc_idx = 0;
+#endif
     s_ema_init = 0;
 }
 
@@ -132,10 +146,14 @@ void ntc_task_100ms(void)
 {
     /* collect one sample per 100ms into batch buffer */
     s_ntc_buf[s_ntc_idx] = ntc_adc_sample(NTC_ADC_CHANNEL);
+#if 0  /* 新版硬件已取消 ADC_INA_HOT/OC_ADC */
     s_oc_buf[s_oc_idx]  = ntc_adc_sample(OC_ADC_CHANNEL);
+#endif
 
     s_ntc_idx++;
+#if 0  /* 新版硬件已取消 ADC_INA_HOT/OC_ADC */
     s_oc_idx++;
+#endif
 
     /* wait until 10 samples collected (1s) */
     if (s_ntc_idx < NTC_SAMPLE_SIZE)
@@ -143,11 +161,15 @@ void ntc_task_100ms(void)
 
     /* batch complete, reset index for next batch */
     s_ntc_idx = 0;
+#if 0  /* 新版硬件已取消 ADC_INA_HOT/OC_ADC */
     s_oc_idx  = 0;
+#endif
 
     /* median filter */
     s_ntc_raw = ntc_median_filter(s_ntc_buf, NTC_SAMPLE_SIZE);
+#if 0  /* 新版硬件已取消 ADC_INA_HOT/OC_ADC */
     s_oc_raw  = ntc_median_filter(s_oc_buf, OC_SAMPLE_SIZE);
+#endif
 
     /* NTC reconnected detection: raw value back to normal range while EMA is still high → reset EMA */
     if (s_ema_init &&
@@ -161,18 +183,24 @@ void ntc_task_100ms(void)
     if (!s_ema_init)
     {
         s_ntc_ema = s_ntc_raw;
+#if 0  /* 新版硬件已取消 ADC_INA_HOT/OC_ADC */
         s_oc_ema  = s_oc_raw;
+#endif
         s_ema_init = 1;
     }
     else
     {
         s_ntc_ema = (s_ntc_ema * 7 + s_ntc_raw * 1) / 8;
+#if 0  /* 新版硬件已取消 ADC_INA_HOT/OC_ADC */
         s_oc_ema  = (s_oc_ema * 7 + s_oc_raw * 1) / 8;
+#endif
     }
 
     /* proportional measurement: EMA-smoothed value -> table lookup */
     s_temp_real = ntc_adc_to_temp(s_ntc_ema);
+#if 0  /* 新版硬件已取消 ADC_INA_HOT/OC_ADC */
     s_oc_value  = s_oc_ema;
+#endif
 }
 
 uint16_t ntc_get_adc_raw(void)
@@ -180,20 +208,24 @@ uint16_t ntc_get_adc_raw(void)
     return s_ntc_raw;
 }
 
+#if 0  /* 新版硬件已取消 ADC_INA_HOT/OC_ADC */
 uint16_t oc_get_adc_raw(void)
 {
     return s_oc_raw;
 }
+#endif
 
 uint8_t ntc_get_temperature(void)
 {
     return s_temp_real;
 }
 
+#if 0  /* 新版硬件已取消 ADC_INA_HOT/OC_ADC */
 uint16_t oc_get_value(void)
 {
     return s_oc_value;
 }
+#endif
 
 uint8_t ntc_is_short(void)
 {
@@ -202,10 +234,12 @@ uint8_t ntc_is_short(void)
            (s_ntc_raw <= NTC_DISCONNECT_ADC_LOW);
 }
 
+#if 0  /* 新版硬件已取消 ADC_INA_HOT/OC_ADC */
 uint8_t ntc_is_overcurrent(void)
 {
     return (s_oc_value >= OC_ADC_THRESHOLD);
 }
+#endif
 
 uint8_t ntc_is_overheat(void)
 {

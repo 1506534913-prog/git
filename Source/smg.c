@@ -164,6 +164,22 @@ void add_smg1_2(unsigned char  num){
     
 }
 
+/**
+ * @brief 在 GRID7、GRID6 显示两位湿度，并点亮 LED68 百分号
+ * @note  GRID7=data_1[6]，GRID6=data_1[5]；SEG8 为 bit7。
+ */
+void add_humidity(uint8_t humidity)
+{
+    if (humidity > 99)
+        humidity = 99;
+
+    /* GRID7：十位数字 + SEG8(LED68 百分号)。 */
+    data_1[6] = table[humidity / 10] | 0x80;
+
+    /* GRID6：个位数字；SEG8 保持熄灭，避免原温度符号同时点亮。 */
+    data_1[5] = table[humidity % 10];
+}
+
 void add_smg3_4(unsigned char  num){
      
     uint8_t a,b,c;
@@ -195,7 +211,7 @@ void add_smg3_4(unsigned char  num){
 	
 	
 	data_1[2]|=table[c];
-    data_1[2] |=  0x80;  //摄氏度符号 
+    data_1[2] |=  0x80;  //摄氏度符号
     }
 }
 
@@ -267,4 +283,3 @@ void add_ccb(char num){
 				data_1[11] |=  0x20;//add_d20(1);
 	}
 }
-

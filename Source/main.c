@@ -45,20 +45,23 @@ void gpio_init(void)
     gpio_config.pull = GPIO_PULLUP;
     gpio_config.output_type = GPIO_OUTPUT_PUSHPULL;
 
-    gpio_config.pin = KEY_TEMP_PLUS_PIN | KEY_TIME_PLUS_PIN | KEY_COMBO_PIN;
-    std_gpio_init(GPIOA, &gpio_config);
+		/* PA4、PA3、PA1 */
+		gpio_config.pin = KEY_TEMP_PLUS_PIN | KEY_GZ_PIN | KEY_COMBO_PIN;
+		std_gpio_init(GPIOA, &gpio_config);
 
-    gpio_config.pin = KEY_GZ_PIN;
-    std_gpio_init(GPIOB, &gpio_config);
+		/* PB2 */
+		gpio_config.pin = KEY_TIME_PLUS_PIN;
+		std_gpio_init(GPIOB, &gpio_config);
 
     /* 加热垫 PB2：推挽输出，初始高电平（不加热） */
     gpio_config.mode = GPIO_MODE_OUTPUT;
     gpio_config.pull = GPIO_NOPULL;
     gpio_config.pin = HEAT_PIN;
     std_gpio_init(HEAT_PORT, &gpio_config);
-    std_gpio_set_pin(HEAT_PORT, HEAT_PIN);
+    std_gpio_reset_pin(HEAT_PORT, HEAT_PIN);
 
     /* 超长波 PB5 / PA4：推挽输出，初始低电平 */
+#if 0  /* 新版硬件已取消 BI_PWM/FI_PWM（CCB）；PB5=LED_POWER，PA4=KEY1 */
     gpio_config.pin = CCB_PIN1;
     std_gpio_init(CCB_PORT1, &gpio_config);
     std_gpio_reset_pin(CCB_PORT1, CCB_PIN1);
@@ -66,22 +69,25 @@ void gpio_init(void)
     gpio_config.pin = CCB_PIN2;
     std_gpio_init(CCB_PORT2, &gpio_config);
     std_gpio_reset_pin(CCB_PORT2, CCB_PIN2);
+#endif
 
     /* 光子 PA5 / PA6：推挽输出，初始低电平 */
+#if 0  /* 新版硬件已取消 IRLED1/IRLED2（GZ），PA5/PA6 保持未使用 */
     gpio_config.pin = GZ_AM1_PIN | GZ_AM2_PIN;
     std_gpio_init(GPIOA, &gpio_config);
     std_gpio_reset_pin(GPIOA, GZ_AM1_PIN);
     std_gpio_reset_pin(GPIOA, GZ_AM2_PIN);
+#endif
 
-    /* 按键指示灯 PB4：低电平点亮，初始熄灭 */
-    gpio_config.pin = GPIO_PIN_4;
+    /* 按键指示灯 PB1：低电平点亮，初始熄灭 */
+    gpio_config.pin = GPIO_PIN_1;
     std_gpio_init(GPIOB, &gpio_config);
-    std_gpio_set_pin(GPIOB, GPIO_PIN_4);
+    std_gpio_set_pin(GPIOB, GPIO_PIN_1);
 
-    /* 电源指示灯 PB6：推挽输出，初始低电平（红灯） */
-    gpio_config.pin = GPIO_PIN_6;
+    /* 电源指示灯 PB5：推挽输出，初始低电平（红灯） */
+    gpio_config.pin = GPIO_PIN_5;
     std_gpio_init(GPIOB, &gpio_config);
-    std_gpio_set_pin(GPIOB, GPIO_PIN_6);
+    std_gpio_set_pin(GPIOB, GPIO_PIN_5);
 }
 
 /* ========== TIM1 初始化：系统时基 + 蜂鸣器 PWM ========== */
@@ -152,14 +158,18 @@ void TIM1_BRK_UP_TRG_COM_IRQHandler(void)
             beep_task_1ms();
 
             /* 加热 / 超长波 / 光子 1ms 任务 */
-            heat_task_1ms();
+#if 0  /* 新版硬件已取消 BI_PWM/FI_PWM（CCB） */
             ccb_task_1ms();
+#endif
+#if 0  /* 新版硬件已取消 IRLED1/IRLED2（GZ） */
             gz_task_1ms();
+#endif
 
             /* 10ms 分频 */
             if (++s_10ms_cnt >= 10)
             {
                 s_10ms_cnt = 0;
+                heat_task_10ms();
                 g_tick_10ms_flag = 1;
             }
 
@@ -185,9 +195,14 @@ int main(void)
     key_init();
     beep_init();
     heat_init();
+#if 0  /* 新版硬件已取消 BI_PWM/FI_PWM（CCB） */
     ccb_init();
+#endif
+#if 0  /* 新版硬件已取消 IRLED1/IRLED2（GZ） */
     gz_init();
+#endif
     ntc_init();
+    aht20_init();
 
     app_init();
 

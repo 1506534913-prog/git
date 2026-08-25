@@ -1,7 +1,7 @@
 /**
  * @file    key.h
  * @brief   SC09 按键扫描头文件
- * @note    4 个 IO 实现 7 个功能键：独立键 + 组合键
+ * @note    4 个 IO 扫描独立键与组合键
  *          两阶段扫描：阶段1全输入检测独立键，阶段2输出低电平检测组合键
  *          低电平有效，10ms 周期由 app_task_10ms() 调用
  */
@@ -16,32 +16,33 @@ extern "C" {
 #include "ciu32f003_std.h"
 
 /* ========== 按键引脚定义（低电平有效，内部上拉） ========== */
-#define KEY_TEMP_PLUS_PIN       GPIO_PIN_1
+#define KEY_TEMP_PLUS_PIN       GPIO_PIN_4   //KEY1
 #define KEY_TEMP_PLUS_PORT      GPIOA
 #define KEY_TEMP_PLUS_RCC       RCC_PERIPH_CLK_GPIOA
 
-#define KEY_TIME_PLUS_PIN       GPIO_PIN_0
-#define KEY_TIME_PLUS_PORT      GPIOA
-#define KEY_TIME_PLUS_RCC       RCC_PERIPH_CLK_GPIOA
+#define KEY_TIME_PLUS_PIN       GPIO_PIN_2   //KEY4
+#define KEY_TIME_PLUS_PORT      GPIOB
+#define KEY_TIME_PLUS_RCC       RCC_PERIPH_CLK_GPIOB
 
-#define KEY_GZ_PIN              GPIO_PIN_0
-#define KEY_GZ_PORT             GPIOB
-#define KEY_GZ_RCC              RCC_PERIPH_CLK_GPIOB
+#define KEY_GZ_PIN              GPIO_PIN_3   //KEY2
+#define KEY_GZ_PORT             GPIOA
+#define KEY_GZ_RCC              RCC_PERIPH_CLK_GPIOA
 
-#define KEY_COMBO_PIN           GPIO_PIN_3
+#define KEY_COMBO_PIN           GPIO_PIN_1   //KEY3
 #define KEY_COMBO_PORT          GPIOA
 #define KEY_COMBO_RCC           RCC_PERIPH_CLK_GPIOA
 
 /* ========== 按键 ID 枚举 ========== */
 typedef enum {
     KEY_NONE = 0,
-    KEY_POWER,          /* 开关：PA3 + PA0 */
-    KEY_TEMP_MINUS,     /* 温度减：PA1 + PA3 */
-    KEY_CCB,            /* 超长波：PA3 + PB0 */
-    KEY_TIME_MINUS,     /* 时间减：PA0 + PB0 */
-    KEY_TEMP_PLUS,      /* 温度加：PA1 */
-    KEY_TIME_PLUS,      /* 时间加：PA0 */
-    KEY_GZ              /* 光子：PB0 */
+    KEY_POWER,          /* 开关：KEY3 + KEY4（PA1 + PB2） */
+    KEY_TEMP_MINUS,     /* 温度减：KEY3 + KEY1（PA1 + PA4） */
+    KEY_CCB,            /* 已停用：KEY3 + KEY2（PA1 + PA3） */
+    KEY_TIME_MINUS,     /* 时间减：KEY4 + KEY2（PB2 + PA3） */
+    KEY_TEMP_PLUS,      /* 温度加：KEY1（PA4） */
+    KEY_TIME_PLUS,      /* 时间加：KEY4（PB2） */
+    KEY_GZ,             /* 已停用：KEY2（PA3） */
+    KEY_HUMIDITY        /* 湿度显示切换：KEY3（PA1） */
 } KeyID_t;
 
 /* ========== 按键状态机状态枚举 ========== */

@@ -17,9 +17,14 @@ extern "C" {
 #include "smg.h"
 #include "beep.h"
 #include "heat.h"
+#if 0  /* 新版硬件已取消 BI_PWM/FI_PWM（CCB） */
 #include "ccb.h"
+#endif
+#if 0  /* 新版硬件已取消 IRLED1/IRLED2（GZ） */
 #include "gz.h"
+#endif
 #include "ntc.h"
+#include "aht20.h"
 #include "app.h"
 #include "flash.h"
 

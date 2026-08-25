@@ -36,6 +36,7 @@ void clear_data(void);
 
 void add_smg1_2(unsigned char  num);
 void add_smg3_4(unsigned char  num);
+void add_humidity(uint8_t humidity);
 void add_gz(char num);
 void add_ms(char num,char ok);
 void add_ccb(char num);

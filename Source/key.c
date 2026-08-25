@@ -1,11 +1,11 @@
 /**
  * @file    key.c
  * @brief   SC09 按键扫描实现（两阶段扫描版）
- * @note    4 个 IO 实现 7 个功能键：独立键 + 组合键
+ * @note    4 个 IO 扫描独立键与组合键
  *          阶段1: 全输入+上拉 → 检测独立按键（KEY → GND）
  *          阶段2: 轮流输出低电平 → 检测组合按键（KEY_A 短接 KEY_B）
  *          防误判: 仅在阶段1为高、阶段2变低的引脚才算组合键
- *          低电平有效，开关机（PA3+PA0）长按 2s 触发
+ *          低电平有效，开关机（KEY3+KEY4）长按触发
  */
 
 #include "key.h"
@@ -27,10 +27,10 @@ static void key_pin_output_low(GPIO_t *port, uint32_t pin)
 
 static void key_all_input(void)
 {
-    key_pin_input_pu(KEY_TEMP_PLUS_PORT, KEY_TEMP_PLUS_PIN);  /* PA1 */
-    key_pin_input_pu(KEY_TIME_PLUS_PORT, KEY_TIME_PLUS_PIN);  /* PA0 */
-    key_pin_input_pu(KEY_COMBO_PORT,    KEY_COMBO_PIN);       /* PA3 */
-    key_pin_input_pu(KEY_GZ_PORT,       KEY_GZ_PIN);          /* PB0 */
+    key_pin_input_pu(KEY_TEMP_PLUS_PORT, KEY_TEMP_PLUS_PIN);  /* KEY1 / PA4 */
+    key_pin_input_pu(KEY_TIME_PLUS_PORT, KEY_TIME_PLUS_PIN);  /* KEY4 / PB2 */
+    key_pin_input_pu(KEY_COMBO_PORT,    KEY_COMBO_PIN);       /* KEY3 / PA1 */
+    key_pin_input_pu(KEY_GZ_PORT,       KEY_GZ_PIN);          /* KEY2 / PA3 */
 }
 
 /* ---------- 两阶段扫描：一次调用完成全部检测 ---------- */
@@ -43,7 +43,7 @@ static void key_all_input(void)
  */
 static KeyID_t key_scan_raw(void)
 {
-    uint8_t p1;           /* 阶段1 位图: bit0=PA1, bit1=PA0, bit2=PB0, bit3=PA3 */
+    uint8_t p1;           /* bit0=KEY1, bit1=KEY4, bit2=KEY2, bit3=KEY3 */
     KeyID_t result = KEY_NONE;
 
     /* ===== 阶段1: 全输入 + 上拉，检测独立按键 ===== */
@@ -51,12 +51,12 @@ static KeyID_t key_scan_raw(void)
     std_delayus(5);       /* 等待 GPIO 电平稳定 */
 
     p1 = 0;
-    if (!std_gpio_get_input_pin(KEY_TEMP_PLUS_PORT, KEY_TEMP_PLUS_PIN))  p1 |= 0x01; /* PA1 */
-    if (!std_gpio_get_input_pin(KEY_TIME_PLUS_PORT, KEY_TIME_PLUS_PIN))  p1 |= 0x02; /* PA0 */
-    if (!std_gpio_get_input_pin(KEY_GZ_PORT,       KEY_GZ_PIN))          p1 |= 0x04; /* PB0 */
-    if (!std_gpio_get_input_pin(KEY_COMBO_PORT,    KEY_COMBO_PIN))       p1 |= 0x08; /* PA3 */
+    if (!std_gpio_get_input_pin(KEY_TEMP_PLUS_PORT, KEY_TEMP_PLUS_PIN))  p1 |= 0x01; /* KEY1 / PA4 */
+    if (!std_gpio_get_input_pin(KEY_TIME_PLUS_PORT, KEY_TIME_PLUS_PIN))  p1 |= 0x02; /* KEY4 / PB2 */
+    if (!std_gpio_get_input_pin(KEY_GZ_PORT,       KEY_GZ_PIN))          p1 |= 0x04; /* KEY2 / PA3 */
+    if (!std_gpio_get_input_pin(KEY_COMBO_PORT,    KEY_COMBO_PIN))       p1 |= 0x08; /* KEY3 / PA1 */
 
-    /* ===== 阶段2-轮1: PA3(COMBO) 输出 LOW，扫 PA0/PA1/PB0 ===== */
+    /* ===== 阶段2-轮1: KEY3(PA1) 输出 LOW，扫描组合键 ===== */
     key_pin_output_low(KEY_COMBO_PORT, KEY_COMBO_PIN);
     key_pin_input_pu(KEY_TIME_PLUS_PORT, KEY_TIME_PLUS_PIN);
     key_pin_input_pu(KEY_TEMP_PLUS_PORT, KEY_TEMP_PLUS_PIN);
@@ -65,13 +65,15 @@ static KeyID_t key_scan_raw(void)
 
     /* 仅当阶段1为高、阶段2变低，才判定为组合键 */
     if (!(p1 & 0x02) && !std_gpio_get_input_pin(KEY_TIME_PLUS_PORT, KEY_TIME_PLUS_PIN))
-        result = KEY_POWER;                                    /* PA3+PA0 → 开关 */
+        result = KEY_POWER;                                    /* KEY3+KEY4 → 开关 */
     else if (!(p1 & 0x01) && !std_gpio_get_input_pin(KEY_TEMP_PLUS_PORT, KEY_TEMP_PLUS_PIN))
-        result = KEY_TEMP_MINUS;                               /* PA1+PA3 → 温度- */
+        result = KEY_TEMP_MINUS;                               /* KEY3+KEY1 → 温度- */
+#if 0  /* 新版取消 KEY3+KEY2 组合键功能。 */
     else if (!(p1 & 0x04) && !std_gpio_get_input_pin(KEY_GZ_PORT, KEY_GZ_PIN))
-        result = KEY_CCB;                                      /* PA3+PB0 → 超长波 */
+        result = KEY_CCB;                                      /* KEY3+KEY2 → 已停用 */
+#endif
 
-    /* ===== 阶段2-轮2: PA0(TIME_PLUS) 输出 LOW，扫 PB0 ===== */
+    /* ===== 阶段2-轮2: KEY4(PB2) 输出 LOW，扫描 KEY2 ===== */
     if (result == KEY_NONE)
     {
         key_pin_output_low(KEY_TIME_PLUS_PORT, KEY_TIME_PLUS_PIN);
@@ -81,7 +83,7 @@ static KeyID_t key_scan_raw(void)
         std_delayus(5);
 
         if (!(p1 & 0x04) && !std_gpio_get_input_pin(KEY_GZ_PORT, KEY_GZ_PIN))
-            result = KEY_TIME_MINUS;                           /* PA0+PB0 → 时间- */
+            result = KEY_TIME_MINUS;                           /* KEY4+KEY2 → 时间- */
     }
 
     /* ===== 恢复全输入 + 上拉 ===== */
@@ -90,9 +92,12 @@ static KeyID_t key_scan_raw(void)
     /* ===== 无组合键则返回独立按键 ===== */
     if (result == KEY_NONE)
     {
-        if (p1 & 0x01)      result = KEY_TEMP_PLUS;            /* PA1 独立 → 温度+ */
-        else if (p1 & 0x02) result = KEY_TIME_PLUS;            /* PA0 独立 → 时间+ */
-        else if (p1 & 0x04) result = KEY_GZ;                   /* PB0 独立 → 光子 */
+        if (p1 & 0x01)      result = KEY_TEMP_PLUS;            /* KEY1 独立 → 温度+ */
+        else if (p1 & 0x02) result = KEY_TIME_PLUS;            /* KEY4 独立 → 时间+ */
+#if 0  /* 新版取消 KEY2 独立按键功能；KEY2 仍用于 KEY4+KEY2 时间减。 */
+        else if (p1 & 0x04) result = KEY_GZ;                   /* KEY2 独立 → 已停用 */
+#endif
+        else if (p1 & 0x08) result = KEY_HUMIDITY;             /* KEY3 独立 → 湿度显示切换 */
     }
 
     return result;
